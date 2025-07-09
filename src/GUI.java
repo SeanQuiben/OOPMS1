@@ -87,11 +87,6 @@ public class GUI extends JFrame {
 
         // Add listeners for buttons
         addListeners();
-        txtempNum.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-            }
-        });
         cmbmonth.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
