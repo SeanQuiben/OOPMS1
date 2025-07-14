@@ -24,7 +24,7 @@ public class ViewEmployeeFrame extends JFrame {
 
         setContentPane(mainPanel);
         setTitle("Employee Details & Salary");
-        setSize(500, 700);
+        setSize(550, 700);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         cmbMonth.setModel(new DefaultComboBoxModel<>(new String[]{
@@ -90,7 +90,8 @@ public class ViewEmployeeFrame extends JFrame {
         Payroll payroll = new Payroll();
         payroll.processPayroll(emp, from, to, hours);
 
-        // Append salary info below existing details
+        displayEmployeeDetails(); // Clear and reset with basic info
+
         txtDetails.append(
                 "\nPay Period: " + from + " to " + to + "\n"
                         + "Worked Hours: " + String.format("%.2f", hours) + "\n"

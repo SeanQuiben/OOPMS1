@@ -61,7 +61,7 @@ public class GUI extends JFrame {
     private JTextField txtempNum;
     private JComboBox cmbmonth;
     private JLabel lblempNum;
-    private JLabel lblpayPeriod;
+    private JTextArea empDetailstxt;
 
     private Employee currentlySelectedEmployee;
     private MotorPHCSVLoader csvLoader = new MotorPHCSVLoader("src/Data.csv");
@@ -87,21 +87,6 @@ public class GUI extends JFrame {
 
         // Add listeners for buttons
         addListeners();
-        cmbmonth.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-            }
-        });
-        btn15.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-            }
-        });
-        btn30.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-            }
-        });
 
         //Select only one pay period
         ButtonGroup payPeriodGroup = new ButtonGroup();
@@ -124,47 +109,15 @@ public class GUI extends JFrame {
                     Employee employee = csvLoader.getEmployee(empId);
 
                     if (employee == null) {
+                        empDetailstxt.setText(""); // Clear previous info
                         JOptionPane.showMessageDialog(null, "Employee ID not found.");
                         return;
                     }
-                    // Determine selected month and year for the payroll period
-                    int month = cmbmonth.getSelectedIndex() + 6; // June = 6
-                    int year = 2024;
-
-                    LocalDate from, to;
-                    // Determine if pay period is 1-15th or 16-30th
-                    if (btn15.isSelected()) {
-                        from = LocalDate.of(year, month, 1);
-                        to = LocalDate.of(year, month, 15);
-                    } else if (btn30.isSelected()) {
-                        from = LocalDate.of(year, month, 16);
-                        to = LocalDate.of(year, month, YearMonth.of(year, month).lengthOfMonth());
-                    } else {
-                        JOptionPane.showMessageDialog(null, "Please select a pay period.");
-                        return;
-                    }
-                    // Calculate total work hours and payroll
-                    double hours = Attendance.getTotalWorkHours(empId, from, to);
-                    Payroll payroll = new Payroll();
-                    payroll.processPayroll(employee, from, to, hours);
-                    // Display payslip in the text area (non-editable)
-                    txtPayslip.setText(
-                            "\n======= PAYSLIP =======\n" +
-                                    "Employee #: " + employee.getEmployeeNumber() + "\n" +
+                    // Show basic employee info in the side text area
+                    empDetailstxt.setText(
                                     "Last Name: " + employee.getName().getLastName() + "\n" +
                                     "First Name: " + employee.getName().getFirstName() + "\n" +
-                                    "Birthday: " + employee.getBirthday() + "\n" +
-                                    "Pay Period: " + from + " to " + to + "\n" +
-                                    "Total Hours Worked : " + String.format("%.2f", hours) + "\n" +
-                                    "Gross Salary: " + String.format("%,.2f", payroll.getGrossSalary()) + "\n" +
-                                    "--- Deductions ---\n" +
-                                    "SSS: " + String.format("%,.2f", payroll.getSss()) + "\n" +
-                                    "PhilHealth: " + String.format("%,.2f", payroll.getPhilHealth()) + "\n" +
-                                    "Pag-IBIG: " + String.format("%,.2f", payroll.getPagIbig()) + "\n" +
-                                    "Tax: " + String.format("%,.2f", payroll.getTax()) + "\n" +
-                                    "====================\n" +
-                                    "Total Deductions: " + String.format("%,.2f", payroll.getSss() + payroll.getPhilHealth() + payroll.getPagIbig() + payroll.getTax()) + "\n" +
-                                    "Net Pay: " + String.format("%,.2f", payroll.getNetSalary()) + "\n"
+                                    "Birthday: " + employee.getBirthday()
                     );
                 } catch (NumberFormatException nfe) {
                     JOptionPane.showMessageDialog(null, "Invalid Employee Number format. Please enter numbers only.");
@@ -194,24 +147,8 @@ public class GUI extends JFrame {
         // Populate form fields for editing selected employee as per CR3 number 2
         btnUpdateEmp.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                int row = tblEmployees.getSelectedRow();
-                if (row == -1) {
-                    JOptionPane.showMessageDialog(null, "Please select an employee.");
-                    return;
-                }
-                int empId = (int) tblEmployees.getValueAt(row, 0);
-                Employee emp = csvLoader.getEmployee(empId);
-                if (emp != null) {
-                    populateEmployeeFields(emp);
-                    currentlySelectedEmployee = emp;
-                }
-            }
-        });
-        // Save updated employee data as per CR3
-        btnSaveChanges.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
                 if (currentlySelectedEmployee == null) {
-                    JOptionPane.showMessageDialog(null, "No employee selected for update.");
+                    JOptionPane.showMessageDialog(null, "No employee selected to update.");
                     return;
                 }
                 try {
@@ -368,9 +305,20 @@ public class GUI extends JFrame {
         tblEmployees.getSelectionModel().addListSelectionListener(new javax.swing.event.ListSelectionListener() {
             public void valueChanged(javax.swing.event.ListSelectionEvent e) {
                 if (!e.getValueIsAdjusting()) {
-                    boolean isRowSelected = tblEmployees.getSelectedRow() != -1;
+                    int row = tblEmployees.getSelectedRow();
+                    boolean isRowSelected = row != -1;
+
                     btnUpdateEmp.setEnabled(isRowSelected);
                     btnDeleteEmp.setEnabled(isRowSelected);
+
+                    if (isRowSelected) {
+                        int empId = (int) tblEmployees.getValueAt(row, 0);
+                        Employee emp = csvLoader.getEmployee(empId);
+                        if (emp != null) {
+                            populateEmployeeFields(emp);
+                            currentlySelectedEmployee = emp;
+                        }
+                    }
                 }
             }
         });
