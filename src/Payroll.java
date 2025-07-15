@@ -11,10 +11,6 @@ public class Payroll {
 
     public void processPayroll(Employee employee, LocalDate fromDate, LocalDate toDate, double totalHours) {
         double hourlyRate = employee.getPay().getHourlyRate();
-        if (hourlyRate <= 0) {
-            hourlyRate = employee.getPay().calculateHourlyRate();
-        }
-
         double basicSalary = employee.getPay().getBasicSalary();
         calculateGrossSalary(totalHours, hourlyRate);
         computeAllDeductions(basicSalary);

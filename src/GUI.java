@@ -65,7 +65,7 @@ public class GUI extends JFrame {
     private JComboBox cmbSupervisor;
 
     private Employee currentlySelectedEmployee;
-    private MotorPHCSVLoader csvLoader = new MotorPHCSVLoader("src/Data.csv");
+    private MotorPHCSVLoader csvLoader = new MotorPHCSVLoader("src/EmployeeDetails.csv");
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MM/dd/yyyy");
 
     //Constructor
@@ -188,7 +188,7 @@ public class GUI extends JFrame {
             public void actionPerformed(ActionEvent e) {
                 NewEmployeeCallback callback = new NewEmployeeCallback() {
                     public void onEmployeeAdded() {
-                        csvLoader = new MotorPHCSVLoader("src/Data.csv");
+                        csvLoader = new MotorPHCSVLoader("src/EmployeeDetails.csv");
                         refreshEmployeeTable();
                     }
                 };
@@ -250,7 +250,7 @@ public class GUI extends JFrame {
         phoneAllowanceText.setText(String.valueOf(emp.getPay().getPhoneAllowance()));
         clothingAllowanceText.setText(String.valueOf(emp.getPay().getClothingAllowance()));
         grossSemiMonthlyRateText.setText(String.valueOf(emp.getPay().getSemiGross()));
-        hourlyRateText.setText(String.format("%.2f", emp.getPay().calculateHourlyRate()));
+        hourlyRateText.setText(String.format("%.2f", emp.getPay().getHourlyRate()));
     }
 
     // Updates the selected employee object with form field values
@@ -311,11 +311,11 @@ public class GUI extends JFrame {
                     String.format("%.2f", emp.getPay().getPhoneAllowance()),
                     String.format("%.2f", emp.getPay().getClothingAllowance()),
                     String.format("%.2f", emp.getPay().getSemiGross()),
-                    String.format("%.2f", emp.getPay().calculateHourlyRate())
+                    String.format("%.2f", emp.getPay().getHourlyRate())
             });
         }
 
-        utils.CSVUtils.writeAll("src/Data.csv", data);
+        utils.CSVUtils.writeAll("src/EmployeeDetails.csv", data);
     }
     // Ignores special characters in csv (commas or quotes)
     private String escapeCSV(String value) {
@@ -361,7 +361,7 @@ public class GUI extends JFrame {
     }
     // Reloads all employee data and updates the table display
     private void refreshEmployeeTable() {
-        csvLoader = new MotorPHCSVLoader("src/Data.csv");
+        csvLoader = new MotorPHCSVLoader("src/EmployeeDetails.csv");
         List<Employee> employees = csvLoader.getAllEmployees();
 
         DefaultTableModel model = (DefaultTableModel) tblEmployees.getModel();

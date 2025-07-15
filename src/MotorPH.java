@@ -9,7 +9,7 @@ public class MotorPH {
     public static void main(String[] args) {
         Attendance.loadAttendanceFromCSV();
         Scanner scanner = new Scanner(System.in);
-        MotorPHCSVLoader csvLoader = new MotorPHCSVLoader("src/Data.csv");
+        MotorPHCSVLoader csvLoader = new MotorPHCSVLoader("src/EmployeeDetails.csv");
 
         System.out.println("Welcome to MotorPH Payroll System!");
 

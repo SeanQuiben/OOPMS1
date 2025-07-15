@@ -30,7 +30,7 @@ public class MotorPHCSVLoader {
         for (int i = 1; i < rows.size(); i++) {
             String[] fields = rows.get(i);
 
-            if (fields.length < 19) {
+            if (fields.length < 18) {
                 System.out.println("Skipping invalid row: " + Arrays.toString(fields));
                 continue;
             }
@@ -58,7 +58,8 @@ public class MotorPHCSVLoader {
             // Employment
             String status = fields[10].trim();
             String positionTitle = fields[11].trim();
-            String supervisor = fields[12].trim().equalsIgnoreCase("N/A") ? "None" : fields[12].trim();
+            String supervisorRaw = fields[12].trim();
+            String supervisor = (supervisorRaw.equalsIgnoreCase("N/A") || supervisorRaw.isEmpty()) ? "None" : supervisorRaw;
             Job job = new Job(positionTitle, supervisor);
 
             // Compensation
@@ -68,8 +69,9 @@ public class MotorPHCSVLoader {
             double clothingAllowance = tryParseDouble(fields[16]);
             double semiGross = tryParseDouble(fields[17]);
             double hourlyRate = tryParseDouble(fields[18]);
-            Compensation comp = new Compensation(basicSalary, riceSubsidy, phoneAllowance, clothingAllowance, hourlyRate, semiGross);
+            Compensation comp = new Compensation(basicSalary, riceSubsidy, phoneAllowance, clothingAllowance, semiGross,hourlyRate);
 
+            // Build and store Employee
             Employee employee = new Employee(employeeNumber, person, birthday, contact, govID, status, job, comp);
             employeeMap.put(employeeNumber, employee);
         }

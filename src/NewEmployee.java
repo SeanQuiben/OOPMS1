@@ -98,7 +98,7 @@ public class NewEmployee extends JFrame {
                             txtHourlyRate.getText().trim()
                     };
 
-                    CSVUtils.appendRow("src/Data.csv", newRow);
+                    CSVUtils.appendRow("src/EmployeeDetails.csv", newRow);
                     JOptionPane.showMessageDialog(NewEmployee.this, "New employee added successfully!");
 
                     if (callback != null) callback.onEmployeeAdded();
@@ -118,7 +118,7 @@ public class NewEmployee extends JFrame {
     }
     private void populateSupervisors() {
         Set<String> supervisorSet = new LinkedHashSet<>();
-        List<String[]> allRows = CSVUtils.readCSV("src/Data.csv");
+        List<String[]> allRows = CSVUtils.readCSV("src/EmployeeDetails.csv");
 
         for (int i = 1; i < allRows.size(); i++) { //To skip headers
             String[] row = allRows.get(i);
@@ -314,7 +314,7 @@ public class NewEmployee extends JFrame {
 
     private int getNextEmployeeID(DefaultTableModel model) {
         int maxID = 0;
-        List<String[]> allRows = CSVUtils.readCSV("src/Data.csv");
+        List<String[]> allRows = CSVUtils.readCSV("src/EmployeeDetails.csv");
 
         for (String[] row : allRows) {
             try {
@@ -326,6 +326,6 @@ public class NewEmployee extends JFrame {
         return maxID + 1;
     }
     private void appendRowToCSV(Object[] rowData) throws IOException {
-        CSVUtils.appendRow("src/Data.csv",rowData);
+        CSVUtils.appendRow("src/EmployeeDetails.csv",rowData);
     }
 }
