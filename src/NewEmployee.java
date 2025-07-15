@@ -1,3 +1,5 @@
+import utils.ValidationUtils;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.event.ActionEvent;
@@ -5,7 +7,10 @@ import java.awt.event.ActionListener;
 import java.io.BufferedWriter;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.util.regex.Pattern;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 public class NewEmployee extends JFrame {
     private JPanel NewEmpPanel;
@@ -33,7 +38,6 @@ public class NewEmployee extends JFrame {
     private JLabel lblPosition;
     private JComboBox cmbPosition;
     private JLabel lblSupervisor;
-    private JTextField txtSupervisor;
     private JLabel lblBasicSalary;
     private JTextField txtBasicSalary;
     private JLabel lblRiceSubsidy;
@@ -48,6 +52,7 @@ public class NewEmployee extends JFrame {
     private JTextField txtHourlyRate;
     private JButton btnAddEmployee;
     private JButton btnCancel;
+    private JComboBox cmbSupervisor;
 
     private GUI.NewEmployeeCallback callback;
 
@@ -85,7 +90,6 @@ public class NewEmployee extends JFrame {
                             txtPagIBIG.getText().trim(),
                             cmbStatus.getSelectedItem().toString(),
                             cmbPosition.getSelectedItem().toString(),
-                            txtSupervisor.getText().trim(),
                             txtBasicSalary.getText().trim(),
                             txtRiceSubsidy.getText().trim(),
                             txtPhoneAllowance.getText().trim(),
@@ -114,57 +118,177 @@ public class NewEmployee extends JFrame {
         });
     }
 
+    // User input validation method
     private boolean validateFields() {
-        if (!isValidName(txtFirstName.getText().trim())) {
-            showError("First name contains invalid characters."); return false;
-        }
-        if (!isValidName(txtLastName.getText().trim())) {
-            showError("Last name contains invalid characters."); return false;
-        }
-        if (!Pattern.matches("\\d{2}/\\d{2}/\\d{4}", txtBirthday.getText().trim())) {
-            showError("Birthday must be in MM/DD/YYYY format."); return false;
-        }
-        if (!Pattern.matches("[\\d-]+", txtPhoneNumber.getText().trim())) {
-            showError("Phone number must contain digits and hyphens only.");
+        // Supervisor validation
+        Object selectedSupervisor = cmbSupervisor.getSelectedItem();
+        if (selectedSupervisor == null || selectedSupervisor.toString().trim().isEmpty()) {
+            showError("Please select a supervisor or choose 'N/A'.");
             return false;
         }
-        if (!Pattern.matches("\\d{2}-\\d{7}-\\d", txtSss.getText().trim())) {
-            showError("SSS number must be in the sample format: xx-xxxxxxx-x"); return false;
+
+        // Last Name
+        String lastName = txtLastName.getText().trim();
+        if (!ValidationUtils.isNotEmpty(lastName)) {
+            showError("Last Name cannot be empty.");
+            return false;
         }
-        if (!Pattern.matches("\\d{12}", txtPhilHealthNumber.getText().trim())) {
-            showError("Philhealth number must be 12 digits long."); return false;
+        if (!ValidationUtils.isValidName(lastName)) {
+            showError("Last name should only contain letters, spaces, or Roman numerals.");
+            return false;
         }
-        if (!Pattern.matches("\\d{3}-\\d{3}-\\d{3}-\\d{3}", txtTIN.getText().trim())) {
-            showError("TIN number must be in the  sample format: xxx-xxx-xxx-xxx"); return false;
+
+        // First Name
+        String firstName = txtFirstName.getText().trim();
+        if (!ValidationUtils.isNotEmpty(firstName)) {
+            showError("First Name cannot be empty.");
+            return false;
         }
-        if (!Pattern.matches("\\d{12}", txtPagIBIG.getText().trim())) {
-            showError("Pag-ibig number must be 12 digits long."); return false;
+        if (!ValidationUtils.isValidName(firstName)) {
+            showError("First name should only contain letters, spaces, or Roman numerals.");
+            return false;
         }
-        if (!isValidName(txtSupervisor.getText().trim())) {
-            showError("Supervisor name contains invalid characters."); return false;
+
+        // Birthday
+        String birthday = txtBirthday.getText().trim();
+        if (!ValidationUtils.isNotEmpty(birthday)) {
+            showError("Birthday cannot be empty.");
+            return false;
         }
-        if (!isNumeric(txtBasicSalary.getText().trim(), "Basic Salary")) return false;
-        if (!isNumeric(txtRiceSubsidy.getText().trim(), "Rice Subsidy")) return false;
-        if (!isNumeric(txtPhoneAllowance.getText().trim(), "Phone Allowance")) return false;
-        if (!isNumeric(txtClothingAllowance.getText().trim(), "Clothing Allowance")) return false;
-        if (!isNumeric(txtSemiGross.getText().trim(), "Gross Semi-monthly Rate")) return false;
-        if (!isNumeric(txtHourlyRate.getText().trim(), "Hourly Rate")) return false;
+        if (!ValidationUtils.isValidDate(birthday)) {
+            showError("Birthday should be in the format MM/DD/YYYY.");
+            return false;
+        }
+
+        // Address
+        String address = txtAddress.getText().trim();
+        if (!ValidationUtils.isNotEmpty(address)) {
+            showError("Address cannot be empty.");
+            return false;
+        }
+
+        // Phone Number
+        String phone = txtPhoneNumber.getText().trim();
+        if (!ValidationUtils.isNotEmpty(phone)) {
+            showError("Phone number cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidPhoneNumber(phone)) {
+            showError("Phone number should be in the format 000-000-000.");
+            return false;
+        }
+
+        // SSS
+        String sss = txtSss.getText().trim();
+        if (!ValidationUtils.isNotEmpty(sss)) {
+            showError("SSS number cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidSSS(sss)) {
+            showError("SSS should be in the format 00-0000000-0.");
+            return false;
+        }
+
+        // PhilHealth
+        String philhealth = txtPhilHealthNumber.getText().trim();
+        if (!ValidationUtils.isNotEmpty(philhealth)) {
+            showError("PhilHealth number cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidPhilHealth(philhealth)) {
+            showError("PhilHealth number should be 12 digits.");
+            return false;
+        }
+
+        // TIN
+        String tin = txtTIN.getText().trim();
+        if (!ValidationUtils.isNotEmpty(tin)) {
+            showError("TIN cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidTIN(tin)) {
+            showError("TIN should be in the format 000-000-000-000.");
+            return false;
+        }
+
+        // Pag-IBIG
+        String pagibig = txtPagIBIG.getText().trim();
+        if (!ValidationUtils.isNotEmpty(pagibig)) {
+            showError("Pag-IBIG number cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidPagIBIG(pagibig)) {
+            showError("Pag-IBIG number should be 12 digits.");
+            return false;
+        }
+
+        // Basic Salary
+        String basicSalary = txtBasicSalary.getText().trim();
+        if (!ValidationUtils.isNotEmpty(basicSalary)) {
+            showError("Basic Salary cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidNumeric(basicSalary)) {
+            showError("Basic Salary should be numeric.");
+            return false;
+        }
+
+        // Rice Subsidy
+        String riceSubsidy = txtRiceSubsidy.getText().trim();
+        if (!ValidationUtils.isNotEmpty(riceSubsidy)) {
+            showError("Rice subsidy cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidNumeric(riceSubsidy)) {
+            showError("Rice Subsidy should be numeric.");
+            return false;
+        }
+
+        // Phone Allowance
+        String phoneAllowance = txtPhoneAllowance.getText().trim();
+        if (!ValidationUtils.isNotEmpty(phoneAllowance)) {
+            showError("Phone Allowance cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidNumeric(phoneAllowance)) {
+            showError("Phone Allowance should be numeric.");
+            return false;
+        }
+
+        // Clothing Allowance
+        String clothingAllowance = txtClothingAllowance.getText().trim();
+        if (!ValidationUtils.isNotEmpty(clothingAllowance)) {
+            showError("Clothing Allowance cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidNumeric(clothingAllowance)) {
+            showError("Clothing Allowance should be numeric.");
+            return false;
+        }
+
+        // Semi-Gross
+        String semiGross = txtSemiGross.getText().trim();
+        if (!ValidationUtils.isNotEmpty(semiGross)) {
+            showError("Semi-Gross cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidNumeric(semiGross)) {
+            showError("Gross Semi-Monthly should be numeric.");
+            return false;
+        }
+
+        // Hourly Rate
+        String hourlyRate = txtHourlyRate.getText().trim();
+        if (!ValidationUtils.isNotEmpty(hourlyRate)) {
+            showError("Hourly Rate cannot be empty.");
+            return false;
+        }
+        if (!ValidationUtils.isValidNumeric(hourlyRate)) {
+            showError("Hourly Rate should be numeric.");
+            return false;
+        }
 
         return true;
-    }
-
-    private boolean isValidName(String name) {
-        return Pattern.matches("^[A-Za-z\\s\\-']+(\\sI{1,3}|\\sIV|\\sV)?$", name);
-    }
-
-    private boolean isNumeric(String text, String fieldName) {
-        try {
-            Double.parseDouble(text);
-            return true;
-        } catch (NumberFormatException e) {
-            showError("Please enter a valid numeric value for: " + fieldName);
-            return false;
-        }
     }
 
     private void showError(String message) {
