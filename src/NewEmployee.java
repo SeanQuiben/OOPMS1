@@ -1,13 +1,11 @@
+import utils.CSVUtils;
 import utils.ValidationUtils;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.io.BufferedWriter;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -67,6 +65,7 @@ public class NewEmployee extends JFrame {
         setSize(500, 800);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        populateSupervisors();
         setVisible(true);
 
         btnAddEmployee.addActionListener(new ActionListener() {
@@ -90,6 +89,7 @@ public class NewEmployee extends JFrame {
                             txtPagIBIG.getText().trim(),
                             cmbStatus.getSelectedItem().toString(),
                             cmbPosition.getSelectedItem().toString(),
+                            cmbSupervisor.getSelectedItem().toString(),
                             txtBasicSalary.getText().trim(),
                             txtRiceSubsidy.getText().trim(),
                             txtPhoneAllowance.getText().trim(),
@@ -98,11 +98,10 @@ public class NewEmployee extends JFrame {
                             txtHourlyRate.getText().trim()
                     };
 
-                    appendRowToCSV(newRow);
+                    CSVUtils.appendRow("src/Data.csv", newRow);
                     JOptionPane.showMessageDialog(NewEmployee.this, "New employee added successfully!");
 
                     if (callback != null) callback.onEmployeeAdded();
-
                     dispose();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(NewEmployee.this, "Error: " + ex.getMessage());
@@ -116,6 +115,24 @@ public class NewEmployee extends JFrame {
                 dispose();
             }
         });
+    }
+    private void populateSupervisors() {
+        Set<String> supervisorSet = new LinkedHashSet<>();
+        List<String[]> allRows = CSVUtils.readCSV("src/Data.csv");
+
+        for (int i = 1; i < allRows.size(); i++) { //To skip headers
+            String[] row = allRows.get(i);
+            if (row.length > 12) {
+                String supervisor = row[12].trim();
+                if (!supervisor.isEmpty()) {
+                    supervisorSet.add(supervisor);
+                }
+            }
+        }
+        cmbSupervisor.removeAllItems();
+        for (String name : supervisorSet) {
+            cmbSupervisor.addItem(name);
+        }
     }
 
     // User input validation method
@@ -297,45 +314,18 @@ public class NewEmployee extends JFrame {
 
     private int getNextEmployeeID(DefaultTableModel model) {
         int maxID = 0;
-        try {
-            MotorPHCSVLoader tempLoader = new MotorPHCSVLoader("src/Data.csv");
-            for (Employee emp : tempLoader.getAllEmployees()) {
-                maxID = Math.max(maxID, emp.getEmployeeNumber());
-            }
-        } catch (Exception e) {
-            for (int i = 0; i < model.getRowCount(); i++) {
-                Object value = model.getValueAt(i, 0);
-                if (value instanceof Integer) {
-                    maxID = Math.max(maxID, (Integer) value);
-                } else {
-                    try {
-                        int id = Integer.parseInt(value.toString());
-                        maxID = Math.max(maxID, id);
-                    } catch (NumberFormatException ex) {
-                        // Skip
-                    }
-                }
-            }
+        List<String[]> allRows = CSVUtils.readCSV("src/Data.csv");
+
+        for (String[] row : allRows) {
+            try {
+                int id = Integer.parseInt(row[0].trim());
+                maxID = Math.max(maxID, id);
+            } catch (NumberFormatException ignored) {}
         }
+
         return maxID + 1;
     }
-
     private void appendRowToCSV(Object[] rowData) throws IOException {
-        String filePath = "src/Data.csv";
-
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(filePath, true))) {
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < rowData.length; i++) {
-                Object value = rowData[i];
-                String cell = value == null ? "" : value.toString();
-                if (cell.contains(",") || cell.contains("\"")) {
-                    cell = "\"" + cell.replace("\"", "\"\"") + "\"";
-                }
-                sb.append(cell);
-                if (i < rowData.length - 1) sb.append(",");
-            }
-            bw.write(sb.toString());
-            bw.newLine();
-        }
+        CSVUtils.appendRow("src/Data.csv",rowData);
     }
 }
