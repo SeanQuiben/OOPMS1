@@ -239,14 +239,6 @@
               <text value="Status"/>
             </properties>
           </component>
-          <component id="65d54" class="javax.swing.JTextField" binding="statusText">
-            <constraints>
-              <grid row="9" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false">
-                <preferred-size width="150" height="-1"/>
-              </grid>
-            </constraints>
-            <properties/>
-          </component>
           <component id="dee0e" class="javax.swing.JLabel" binding="positionLabel">
             <constraints>
               <grid row="10" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
@@ -255,14 +247,6 @@
               <text value="Position"/>
             </properties>
           </component>
-          <component id="7cd41" class="javax.swing.JTextField" binding="positionText">
-            <constraints>
-              <grid row="10" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false">
-                <preferred-size width="150" height="-1"/>
-              </grid>
-            </constraints>
-            <properties/>
-          </component>
           <component id="4bdcf" class="javax.swing.JLabel" binding="immediateSupervisorLabel">
             <constraints>
               <grid row="11" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="0" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
@@ -270,14 +254,6 @@
             <properties>
               <text value="Immediate Supervisor"/>
             </properties>
-          </component>
-          <component id="3fb6c" class="javax.swing.JTextField" binding="immediateSupervisorText">
-            <constraints>
-              <grid row="11" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="6" anchor="8" fill="1" indent="0" use-parent-layout="false">
-                <preferred-size width="150" height="-1"/>
-              </grid>
-            </constraints>
-            <properties/>
           </component>
           <component id="57e1" class="javax.swing.JLabel" binding="basicSalaryLabel">
             <constraints>
@@ -374,6 +350,55 @@
               </grid>
             </constraints>
             <properties/>
+          </component>
+          <component id="8bfe4" class="javax.swing.JComboBox" binding="cmbStatus">
+            <constraints>
+              <grid row="9" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="2" anchor="8" fill="1" indent="0" use-parent-layout="false"/>
+            </constraints>
+            <properties>
+              <editable value="false"/>
+              <enabled value="true"/>
+              <model>
+                <item value="Regular"/>
+                <item value="Probationary"/>
+              </model>
+            </properties>
+          </component>
+          <component id="2f69a" class="javax.swing.JComboBox" binding="cmbPosition">
+            <constraints>
+              <grid row="10" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="2" anchor="8" fill="1" indent="0" use-parent-layout="false"/>
+            </constraints>
+            <properties>
+              <enabled value="true"/>
+              <model>
+                <item value="Account Rank and File"/>
+                <item value="Chief Executive Officer"/>
+                <item value="Chief Operating Officer"/>
+                <item value="Chief Finance Officer"/>
+                <item value="Chief Marketing Officer"/>
+                <item value="IT Operations and Systems"/>
+                <item value="HR Manager"/>
+                <item value="HR Team Leader"/>
+                <item value="HR Rank and File"/>
+                <item value="Accounting Head"/>
+                <item value="Payroll Manager"/>
+                <item value="Payroll Team Leader"/>
+                <item value="Payroll Rank and File"/>
+                <item value="Account Manager"/>
+                <item value="Account Team Leader"/>
+                <item value="Sales &amp; Marketing"/>
+                <item value="Supply Chain and Logistics"/>
+                <item value="Customer Service and Relations"/>
+              </model>
+            </properties>
+          </component>
+          <component id="f1421" class="javax.swing.JComboBox" binding="cmbSupervisor">
+            <constraints>
+              <grid row="11" column="1" row-span="1" col-span="1" vsize-policy="0" hsize-policy="2" anchor="8" fill="1" indent="0" use-parent-layout="false"/>
+            </constraints>
+            <properties>
+              <enabled value="true"/>
+            </properties>
           </component>
         </children>
       </grid>

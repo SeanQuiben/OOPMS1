@@ -5,8 +5,6 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.event.*;
 import java.io.*;
-import java.time.LocalDate;
-import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
@@ -62,6 +60,9 @@ public class GUI extends JFrame {
     private JComboBox cmbmonth;
     private JLabel lblempNum;
     private JTextArea empDetailstxt;
+    private JComboBox cmbStatus;
+    private JComboBox cmbPosition;
+    private JComboBox cmbSupervisor;
 
     private Employee currentlySelectedEmployee;
     private MotorPHCSVLoader csvLoader = new MotorPHCSVLoader("src/Data.csv");
@@ -80,6 +81,16 @@ public class GUI extends JFrame {
         initializeEmployeeTable();
         refreshEmployeeTable();
         Attendance.loadAttendanceFromCSV();
+        cmbStatus.setEnabled(false);
+        cmbPosition.setEnabled(false);
+        cmbSupervisor.setEnabled(false);
+
+        //No selection
+        cmbStatus.setSelectedIndex(-1);
+        cmbPosition.setSelectedIndex(-1);
+        cmbSupervisor.setSelectedIndex(-1);
+
+        populateSupervisorDropdown();
 
         //Disable update and delete buttons by default
         btnUpdateEmp.setEnabled(false);
@@ -126,6 +137,17 @@ public class GUI extends JFrame {
                 }
             }
         });
+    }
+    private void populateSupervisorDropdown() {
+        cmbSupervisor.removeAllItems();
+        Set<String> supervisors = new HashSet<>();
+        for (Employee emp : csvLoader.getAllEmployees()) {
+            String fullName = emp.getName().getLastName() + "," + emp.getName().getFirstName();
+            supervisors.add(fullName);
+        }
+        for (String supervisor : supervisors) {
+            cmbSupervisor.addItem(supervisor);
+        }
     }
     // Adds action listeners for view, update, add and delete buttons
     private void addListeners() {
@@ -194,6 +216,8 @@ public class GUI extends JFrame {
 
     // Fills the form fields with the selected employee data
     private void populateEmployeeFields(Employee emp) {
+        populateSupervisorDropdown(); // always refresh combo box options
+
         lastNameText.setText(emp.getName().getLastName());
         firstNameText.setText(emp.getName().getFirstName());
         birthdayText.setText(emp.getBirthday());
@@ -203,9 +227,24 @@ public class GUI extends JFrame {
         philHealthText.setText(emp.getGovernmentId().getPhilhealth());
         TINText.setText(emp.getGovernmentId().getTin());
         pagIBIGText.setText(emp.getGovernmentId().getPagibig());
-        statusText.setText(emp.getStatus());
-        positionText.setText(emp.getPosition().getPosition());
-        immediateSupervisorText.setText(emp.getPosition().getSupervisor());
+        cmbStatus.setSelectedItem(emp.getStatus());
+        cmbPosition.setSelectedItem(emp.getPosition().getPosition());
+
+        String supervisorName = emp.getPosition().getSupervisor();
+        boolean found = false;
+        for (int i = 0; i < cmbSupervisor.getItemCount(); i++) {
+            String item = (String) cmbSupervisor.getItemAt(i);
+            if (item.equalsIgnoreCase(supervisorName)) {
+                cmbSupervisor.setSelectedIndex(i);
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            cmbSupervisor.addItem(supervisorName); // dynamically add missing supervisor
+            cmbSupervisor.setSelectedItem(supervisorName);
+        }
+
         basicSalaryText.setText(String.valueOf(emp.getPay().getBasicSalary()));
         riceSubsidyText.setText(String.valueOf(emp.getPay().getRiceSubsidy()));
         phoneAllowanceText.setText(String.valueOf(emp.getPay().getPhoneAllowance()));
@@ -225,9 +264,9 @@ public class GUI extends JFrame {
         emp.getGovernmentId().setPhilhealth(philHealthText.getText().trim());
         emp.getGovernmentId().setTin(TINText.getText().trim());
         emp.getGovernmentId().setPagibig(pagIBIGText.getText().trim());
-        emp.setStatus(statusText.getText().trim());
-        emp.getPosition().setPosition(positionText.getText().trim());
-        emp.getPosition().setSupervisor(immediateSupervisorText.getText().trim());
+        emp.setStatus((String) cmbStatus.getSelectedItem());
+        emp.getPosition().setPosition((String) cmbPosition.getSelectedItem());
+        emp.getPosition().setSupervisor((String) cmbSupervisor.getSelectedItem());
         emp.getPay().setBasicSalary(Double.parseDouble(basicSalaryText.getText().trim()));
         emp.getPay().setRiceSubsidy(Double.parseDouble(riceSubsidyText.getText().trim()));
         emp.getPay().setPhoneAllowance(Double.parseDouble(phoneAllowanceText.getText().trim()));
@@ -238,18 +277,22 @@ public class GUI extends JFrame {
     // Writes updated employee information to the CSV file
     private void updateEmployeeInCSV(Employee updatedEmployee) throws IOException {
         List<Employee> allEmployees = csvLoader.getAllEmployees();
-        File file = new File("src/Data.csv");
-        BufferedWriter writer = new BufferedWriter(new FileWriter(file));
+        List<String[]> data = new ArrayList<>();
 
-        // Write CSV header
-        writer.write("Employee #,Last Name,First Name,Birthday,Address,Phone Number,SSS #,Philhealth #,TIN #,Pag-ibig #,Status,Position,Immediate Supervisor,Basic Salary,Rice Subsidy,Phone Allowance,Clothing Allowance,Gross Semi-monthly Rate,Hourly Rate\n");
+        // CSV Header
+        data.add(new String[]{
+                "Employee #", "Last Name", "First Name", "Birthday", "Address", "Phone Number",
+                "SSS #", "Philhealth #", "TIN #", "Pag-ibig #", "Status", "Position", "Immediate Supervisor",
+                "Basic Salary", "Rice Subsidy", "Phone Allowance", "Clothing Allowance",
+                "Gross Semi-monthly Rate", "Hourly Rate"
+        });
 
         for (Employee emp : allEmployees) {
             if (emp.getEmployeeNumber() == updatedEmployee.getEmployeeNumber()) {
                 emp = updatedEmployee;
             }
 
-            String[] data = new String[]{
+            data.add(new String[]{
                     String.valueOf(emp.getEmployeeNumber()),
                     emp.getName().getLastName(),
                     emp.getName().getFirstName(),
@@ -269,20 +312,10 @@ public class GUI extends JFrame {
                     String.format("%.2f", emp.getPay().getClothingAllowance()),
                     String.format("%.2f", emp.getPay().getSemiGross()),
                     String.format("%.2f", emp.getPay().calculateHourlyRate())
-            };
-
-            // Safely write ignored data
-            for (int i = 0; i < data.length; i++) {
-                String cell = escapeCSV(data[i]);
-                writer.write(cell);
-                if (i < data.length - 1) {
-                    writer.write(",");
-                }
-            }
-            writer.write("\n");
+            });
         }
 
-        writer.close();
+        utils.CSVUtils.writeAll("src/Data.csv", data);
     }
     // Ignores special characters in csv (commas or quotes)
     private String escapeCSV(String value) {
@@ -317,6 +350,9 @@ public class GUI extends JFrame {
                         if (emp != null) {
                             populateEmployeeFields(emp);
                             currentlySelectedEmployee = emp;
+                            cmbStatus.setEnabled(true);
+                            cmbPosition.setEnabled(true);
+                            cmbSupervisor.setEnabled(true);
                         }
                     }
                 }
@@ -346,6 +382,7 @@ public class GUI extends JFrame {
         tblEmployees.clearSelection();
         btnUpdateEmp.setEnabled(false);
         btnDeleteEmp.setEnabled(false);
+        populateSupervisorDropdown();
     }
     // Removes an employee from the CSV based on their employee ID
     private void deleteEmployeeFromCSV(int empID) {

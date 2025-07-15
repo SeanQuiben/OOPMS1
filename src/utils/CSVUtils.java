@@ -57,4 +57,23 @@ public class CSVUtils {
         result.add(sb.toString().trim());
         return result.toArray(new String[0]);
     }
+
+    // Writes an entire dataset (including header) to a CSV file
+    public static void writeAll(String filePath, List<String[]> data) throws IOException {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(filePath))) {
+            for (String[] row : data) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < row.length; i++) {
+                    String cell = row[i] != null ? row[i] : "";
+                    if (cell.contains(",") || cell.contains("\"")) {
+                        cell = "\"" + cell.replace("\"", "\"\"") + "\"";
+                    }
+                    sb.append(cell);
+                    if (i < row.length - 1) sb.append(",");
+                }
+                bw.write(sb.toString());
+                bw.newLine();
+            }
+        }
+    }
 }
