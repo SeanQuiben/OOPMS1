@@ -5,8 +5,6 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.event.*;
 import java.io.*;
-import java.time.LocalDate;
-import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
@@ -61,10 +59,13 @@ public class GUI extends JFrame {
     private JTextField txtempNum;
     private JComboBox cmbmonth;
     private JLabel lblempNum;
-    private JLabel lblpayPeriod;
+    private JTextArea empDetailstxt;
+    private JComboBox cmbStatus;
+    private JComboBox cmbPosition;
+    private JComboBox cmbSupervisor;
 
     private Employee currentlySelectedEmployee;
-    private MotorPHCSVLoader csvLoader = new MotorPHCSVLoader("src/Data.csv");
+    private MotorPHCSVLoader csvLoader = new MotorPHCSVLoader("src/EmployeeDetails.csv");
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MM/dd/yyyy");
 
     //Constructor
@@ -80,6 +81,16 @@ public class GUI extends JFrame {
         initializeEmployeeTable();
         refreshEmployeeTable();
         Attendance.loadAttendanceFromCSV();
+        cmbStatus.setEnabled(false);
+        cmbPosition.setEnabled(false);
+        cmbSupervisor.setEnabled(false);
+
+        //No selection
+        cmbStatus.setSelectedIndex(-1);
+        cmbPosition.setSelectedIndex(-1);
+        cmbSupervisor.setSelectedIndex(-1);
+
+        populateSupervisorDropdown();
 
         //Disable update and delete buttons by default
         btnUpdateEmp.setEnabled(false);
@@ -87,21 +98,6 @@ public class GUI extends JFrame {
 
         // Add listeners for buttons
         addListeners();
-        cmbmonth.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-            }
-        });
-        btn15.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-            }
-        });
-        btn30.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-            }
-        });
 
         //Select only one pay period
         ButtonGroup payPeriodGroup = new ButtonGroup();
@@ -124,47 +120,15 @@ public class GUI extends JFrame {
                     Employee employee = csvLoader.getEmployee(empId);
 
                     if (employee == null) {
+                        empDetailstxt.setText(""); // Clear previous info
                         JOptionPane.showMessageDialog(null, "Employee ID not found.");
                         return;
                     }
-                    // Determine selected month and year for the payroll period
-                    int month = cmbmonth.getSelectedIndex() + 6; // June = 6
-                    int year = 2024;
-
-                    LocalDate from, to;
-                    // Determine if pay period is 1-15th or 16-30th
-                    if (btn15.isSelected()) {
-                        from = LocalDate.of(year, month, 1);
-                        to = LocalDate.of(year, month, 15);
-                    } else if (btn30.isSelected()) {
-                        from = LocalDate.of(year, month, 16);
-                        to = LocalDate.of(year, month, YearMonth.of(year, month).lengthOfMonth());
-                    } else {
-                        JOptionPane.showMessageDialog(null, "Please select a pay period.");
-                        return;
-                    }
-                    // Calculate total work hours and payroll
-                    double hours = Attendance.getTotalWorkHours(empId, from, to);
-                    Payroll payroll = new Payroll();
-                    payroll.processPayroll(employee, from, to, hours);
-                    // Display payslip in the text area (non-editable)
-                    txtPayslip.setText(
-                            "\n======= PAYSLIP =======\n" +
-                                    "Employee #: " + employee.getEmployeeNumber() + "\n" +
+                    // Show basic employee info in the side text area
+                    empDetailstxt.setText(
                                     "Last Name: " + employee.getName().getLastName() + "\n" +
                                     "First Name: " + employee.getName().getFirstName() + "\n" +
-                                    "Birthday: " + employee.getBirthday() + "\n" +
-                                    "Pay Period: " + from + " to " + to + "\n" +
-                                    "Total Hours Worked : " + String.format("%.2f", hours) + "\n" +
-                                    "Gross Salary: " + String.format("%,.2f", payroll.getGrossSalary()) + "\n" +
-                                    "--- Deductions ---\n" +
-                                    "SSS: " + String.format("%,.2f", payroll.getSss()) + "\n" +
-                                    "PhilHealth: " + String.format("%,.2f", payroll.getPhilHealth()) + "\n" +
-                                    "Pag-IBIG: " + String.format("%,.2f", payroll.getPagIbig()) + "\n" +
-                                    "Tax: " + String.format("%,.2f", payroll.getTax()) + "\n" +
-                                    "====================\n" +
-                                    "Total Deductions: " + String.format("%,.2f", payroll.getSss() + payroll.getPhilHealth() + payroll.getPagIbig() + payroll.getTax()) + "\n" +
-                                    "Net Pay: " + String.format("%,.2f", payroll.getNetSalary()) + "\n"
+                                    "Birthday: " + employee.getBirthday()
                     );
                 } catch (NumberFormatException nfe) {
                     JOptionPane.showMessageDialog(null, "Invalid Employee Number format. Please enter numbers only.");
@@ -173,6 +137,17 @@ public class GUI extends JFrame {
                 }
             }
         });
+    }
+    private void populateSupervisorDropdown() {
+        cmbSupervisor.removeAllItems();
+        Set<String> supervisors = new HashSet<>();
+        for (Employee emp : csvLoader.getAllEmployees()) {
+            String fullName = emp.getName().getLastName() + "," + emp.getName().getFirstName();
+            supervisors.add(fullName);
+        }
+        for (String supervisor : supervisors) {
+            cmbSupervisor.addItem(supervisor);
+        }
     }
     // Adds action listeners for view, update, add and delete buttons
     private void addListeners() {
@@ -194,24 +169,8 @@ public class GUI extends JFrame {
         // Populate form fields for editing selected employee as per CR3 number 2
         btnUpdateEmp.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                int row = tblEmployees.getSelectedRow();
-                if (row == -1) {
-                    JOptionPane.showMessageDialog(null, "Please select an employee.");
-                    return;
-                }
-                int empId = (int) tblEmployees.getValueAt(row, 0);
-                Employee emp = csvLoader.getEmployee(empId);
-                if (emp != null) {
-                    populateEmployeeFields(emp);
-                    currentlySelectedEmployee = emp;
-                }
-            }
-        });
-        // Save updated employee data as per CR3
-        btnSaveChanges.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
                 if (currentlySelectedEmployee == null) {
-                    JOptionPane.showMessageDialog(null, "No employee selected for update.");
+                    JOptionPane.showMessageDialog(null, "No employee selected to update.");
                     return;
                 }
                 try {
@@ -229,7 +188,7 @@ public class GUI extends JFrame {
             public void actionPerformed(ActionEvent e) {
                 NewEmployeeCallback callback = new NewEmployeeCallback() {
                     public void onEmployeeAdded() {
-                        csvLoader = new MotorPHCSVLoader("src/Data.csv");
+                        csvLoader = new MotorPHCSVLoader("src/EmployeeDetails.csv");
                         refreshEmployeeTable();
                     }
                 };
@@ -257,6 +216,8 @@ public class GUI extends JFrame {
 
     // Fills the form fields with the selected employee data
     private void populateEmployeeFields(Employee emp) {
+        populateSupervisorDropdown(); // always refresh combo box options
+
         lastNameText.setText(emp.getName().getLastName());
         firstNameText.setText(emp.getName().getFirstName());
         birthdayText.setText(emp.getBirthday());
@@ -266,15 +227,30 @@ public class GUI extends JFrame {
         philHealthText.setText(emp.getGovernmentId().getPhilhealth());
         TINText.setText(emp.getGovernmentId().getTin());
         pagIBIGText.setText(emp.getGovernmentId().getPagibig());
-        statusText.setText(emp.getStatus());
-        positionText.setText(emp.getPosition().getPosition());
-        immediateSupervisorText.setText(emp.getPosition().getSupervisor());
+        cmbStatus.setSelectedItem(emp.getStatus());
+        cmbPosition.setSelectedItem(emp.getPosition().getPosition());
+
+        String supervisorName = emp.getPosition().getSupervisor();
+        boolean found = false;
+        for (int i = 0; i < cmbSupervisor.getItemCount(); i++) {
+            String item = (String) cmbSupervisor.getItemAt(i);
+            if (item.equalsIgnoreCase(supervisorName)) {
+                cmbSupervisor.setSelectedIndex(i);
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            cmbSupervisor.addItem(supervisorName); // dynamically add missing supervisor
+            cmbSupervisor.setSelectedItem(supervisorName);
+        }
+
         basicSalaryText.setText(String.valueOf(emp.getPay().getBasicSalary()));
         riceSubsidyText.setText(String.valueOf(emp.getPay().getRiceSubsidy()));
         phoneAllowanceText.setText(String.valueOf(emp.getPay().getPhoneAllowance()));
         clothingAllowanceText.setText(String.valueOf(emp.getPay().getClothingAllowance()));
         grossSemiMonthlyRateText.setText(String.valueOf(emp.getPay().getSemiGross()));
-        hourlyRateText.setText(String.format("%.2f", emp.getPay().calculateHourlyRate()));
+        hourlyRateText.setText(String.format("%.2f", emp.getPay().getHourlyRate()));
     }
 
     // Updates the selected employee object with form field values
@@ -288,9 +264,9 @@ public class GUI extends JFrame {
         emp.getGovernmentId().setPhilhealth(philHealthText.getText().trim());
         emp.getGovernmentId().setTin(TINText.getText().trim());
         emp.getGovernmentId().setPagibig(pagIBIGText.getText().trim());
-        emp.setStatus(statusText.getText().trim());
-        emp.getPosition().setPosition(positionText.getText().trim());
-        emp.getPosition().setSupervisor(immediateSupervisorText.getText().trim());
+        emp.setStatus((String) cmbStatus.getSelectedItem());
+        emp.getPosition().setPosition((String) cmbPosition.getSelectedItem());
+        emp.getPosition().setSupervisor((String) cmbSupervisor.getSelectedItem());
         emp.getPay().setBasicSalary(Double.parseDouble(basicSalaryText.getText().trim()));
         emp.getPay().setRiceSubsidy(Double.parseDouble(riceSubsidyText.getText().trim()));
         emp.getPay().setPhoneAllowance(Double.parseDouble(phoneAllowanceText.getText().trim()));
@@ -301,18 +277,22 @@ public class GUI extends JFrame {
     // Writes updated employee information to the CSV file
     private void updateEmployeeInCSV(Employee updatedEmployee) throws IOException {
         List<Employee> allEmployees = csvLoader.getAllEmployees();
-        File file = new File("src/Data.csv");
-        BufferedWriter writer = new BufferedWriter(new FileWriter(file));
+        List<String[]> data = new ArrayList<>();
 
-        // Write CSV header
-        writer.write("Employee #,Last Name,First Name,Birthday,Address,Phone Number,SSS #,Philhealth #,TIN #,Pag-ibig #,Status,Position,Immediate Supervisor,Basic Salary,Rice Subsidy,Phone Allowance,Clothing Allowance,Gross Semi-monthly Rate,Hourly Rate\n");
+        // CSV Header
+        data.add(new String[]{
+                "Employee #", "Last Name", "First Name", "Birthday", "Address", "Phone Number",
+                "SSS #", "Philhealth #", "TIN #", "Pag-ibig #", "Status", "Position", "Immediate Supervisor",
+                "Basic Salary", "Rice Subsidy", "Phone Allowance", "Clothing Allowance",
+                "Gross Semi-monthly Rate", "Hourly Rate"
+        });
 
         for (Employee emp : allEmployees) {
             if (emp.getEmployeeNumber() == updatedEmployee.getEmployeeNumber()) {
                 emp = updatedEmployee;
             }
 
-            String[] data = new String[]{
+            data.add(new String[]{
                     String.valueOf(emp.getEmployeeNumber()),
                     emp.getName().getLastName(),
                     emp.getName().getFirstName(),
@@ -331,21 +311,11 @@ public class GUI extends JFrame {
                     String.format("%.2f", emp.getPay().getPhoneAllowance()),
                     String.format("%.2f", emp.getPay().getClothingAllowance()),
                     String.format("%.2f", emp.getPay().getSemiGross()),
-                    String.format("%.2f", emp.getPay().calculateHourlyRate())
-            };
-
-            // Safely write ignored data
-            for (int i = 0; i < data.length; i++) {
-                String cell = escapeCSV(data[i]);
-                writer.write(cell);
-                if (i < data.length - 1) {
-                    writer.write(",");
-                }
-            }
-            writer.write("\n");
+                    String.format("%.2f", emp.getPay().getHourlyRate())
+            });
         }
 
-        writer.close();
+        utils.CSVUtils.writeAll("src/EmployeeDetails.csv", data);
     }
     // Ignores special characters in csv (commas or quotes)
     private String escapeCSV(String value) {
@@ -368,16 +338,30 @@ public class GUI extends JFrame {
         tblEmployees.getSelectionModel().addListSelectionListener(new javax.swing.event.ListSelectionListener() {
             public void valueChanged(javax.swing.event.ListSelectionEvent e) {
                 if (!e.getValueIsAdjusting()) {
-                    boolean isRowSelected = tblEmployees.getSelectedRow() != -1;
+                    int row = tblEmployees.getSelectedRow();
+                    boolean isRowSelected = row != -1;
+
                     btnUpdateEmp.setEnabled(isRowSelected);
                     btnDeleteEmp.setEnabled(isRowSelected);
+
+                    if (isRowSelected) {
+                        int empId = (int) tblEmployees.getValueAt(row, 0);
+                        Employee emp = csvLoader.getEmployee(empId);
+                        if (emp != null) {
+                            populateEmployeeFields(emp);
+                            currentlySelectedEmployee = emp;
+                            cmbStatus.setEnabled(true);
+                            cmbPosition.setEnabled(true);
+                            cmbSupervisor.setEnabled(true);
+                        }
+                    }
                 }
             }
         });
     }
     // Reloads all employee data and updates the table display
     private void refreshEmployeeTable() {
-        csvLoader = new MotorPHCSVLoader("src/Data.csv");
+        csvLoader = new MotorPHCSVLoader("src/EmployeeDetails.csv");
         List<Employee> employees = csvLoader.getAllEmployees();
 
         DefaultTableModel model = (DefaultTableModel) tblEmployees.getModel();
@@ -398,6 +382,7 @@ public class GUI extends JFrame {
         tblEmployees.clearSelection();
         btnUpdateEmp.setEnabled(false);
         btnDeleteEmp.setEnabled(false);
+        populateSupervisorDropdown();
     }
     // Removes an employee from the CSV based on their employee ID
     private void deleteEmployeeFromCSV(int empID) {

@@ -1,13 +1,12 @@
-import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
+import utils.CSVUtils;
+
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class Attendance {
@@ -29,6 +28,7 @@ public class Attendance {
             default: return -1;
         }
     }
+
     public static LocalDate[] getPayPeriod(int year, int month, int coverage) {
         LocalDate fromDate;
         LocalDate toDate;
@@ -47,32 +47,21 @@ public class Attendance {
     }
 
     public static void loadAttendanceFromCSV() {
-        try (BufferedReader br = new BufferedReader(new FileReader(CSV_FILE))) {
-            String line;
-            boolean firstRow = true;
+        List<String[]> rows = CSVUtils.readCSV(CSV_FILE);
 
-            while ((line = br.readLine()) != null) {
-                if (firstRow) {
-                    firstRow = false;
-                    continue;
-                }
+        for (int i = 1; i < rows.size(); i++) { // Skip header
+            String[] values = rows.get(i);
+            if (values.length < 6) continue;
 
-                String[] values = line.split(",");
-                if (values.length < 6) continue; // Validate row format
+            int employeeID = Integer.parseInt(values[0].trim());
+            LocalDate date = parseDate(values[3].trim());
+            LocalTime timeIn = parseTime(values[4].trim());
+            LocalTime timeOut = parseTime(values[5].trim());
 
-                int employeeID = Integer.parseInt(values[0].trim());
-                LocalDate date = parseDate(values[3].trim());
-                LocalTime timeIn = parseTime(values[4].trim());
-                LocalTime timeOut = parseTime(values[5].trim());
-
-                if (date != null && timeIn != null && timeOut != null) {
-                    addAttendanceRecord(employeeID, date, timeIn, timeOut);
-                }
+            if (date != null && timeIn != null && timeOut != null) {
+                addAttendanceRecord(employeeID, date, timeIn, timeOut);
             }
-        } catch (IOException e) {
-            System.out.println("Error reading attendance CSV: " + e.getMessage());
         }
-
     }
 
     public static void addAttendanceRecord(int employeeID, LocalDate date, LocalTime timeIn, LocalTime timeOut) {
@@ -83,7 +72,6 @@ public class Attendance {
 
         double existingHours = dateMap.getOrDefault(date, 0.0);
         dateMap.put(date, existingHours + workHours);
-
     }
 
     private static double computeWorkHours(LocalTime timeIn, LocalTime timeOut) {
@@ -134,5 +122,3 @@ public class Attendance {
         }
     }
 }
-
-
