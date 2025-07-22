@@ -386,7 +386,7 @@ public class GUI extends JFrame {
     }
     // Removes an employee from the CSV based on their employee ID
     private void deleteEmployeeFromCSV(int empID) {
-        String filePath = "src/Data.csv";
+        String filePath = "src/EmployeeDetails.csv";
         StringBuilder newContent = new StringBuilder();
 
         try (Scanner scanner = new Scanner(new File(filePath))) {
